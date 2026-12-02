@@ -1,3 +1,7 @@
+## 1.5.1
+
+- Fewer, shorter comments on existing tickets. The agent comments again only on a change of state since its last comment: the problem's size by an order of magnitude (or it appears or disappears), its cause, its impact on users, the proposed fix, or the fix's deployment status. The same picture with new numbers goes in its service memory and the situation report, not on the ticket. A ticket a person owns and is working gets a comment only with evidence that could change their next decision. Every comment is a delta: what changed, the few values that changed, and a pointer to the earlier comment instead of restating it. After commenting on a person's ticket, the agent notes in its memory what would justify the next comment there.
+
 ## 1.5.0
 
 - Tripwires can watch log lines as well as metrics: a count (or the sum, average, max or min of one field) of the documents that match one Lucene query over a window of 5 to 60 minutes. The agent uses a metric when a metric shows the problem and logs when the evidence is log lines; it takes the query from its own evidence, prefers `gt` on error counts, and uses `lt` only when the logs going quiet is the failure, because an `lt` count fires when nothing is logged. A wake-up from a log tripwire looks at the same query first, in one-minute buckets.

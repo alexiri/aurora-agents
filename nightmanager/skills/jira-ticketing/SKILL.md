@@ -60,7 +60,7 @@ For each eligible hypothesis:
 4. Otherwise, create a new ticket.
 5. Combine multiple hypotheses that share one underlying cause into a single action.
 6. Never create multiple actions for the same underlying problem.
-7. Make at most one update per existing ticket during a run.
+7. Make at most one update per existing ticket during a run, and only for a state change under "Updating existing tickets".
 
 Do not treat an open ticket as proof that the problem is currently occurring.
 
@@ -155,11 +155,16 @@ aurora-agent call jira-dc create_issue --body @issue.json --out /tmp/aurora-agen
 When updating an existing ticket:
 - Preserve its existing problem description and useful historical information.
 - Add materially new evidence when relevant, as a comment that starts with `NightManager:`. Don't edit the description of a ticket that has `fixer-ready`.
+- Materially new means a change of state, never a re-measurement of a known one. Comment again only if at least one of these changed since your last comment on the ticket or since its evidence: the problem's size by an order of magnitude (or it appears/disappears), its cause, its impact on users, the proposed fix, or the fix's deployment status. A run that finds "the same picture, new numbers" earns no comment: the numbers go in your own service memory and the situation report.
+- A ticket a person owns and is actively working (an assignee who responds, a fix in review) is their working surface, not your monitoring channel: comment only with evidence that could change their next decision. Before commenting on a ticket you did not file, read the date of your last comment on it; if nothing you would write is a state change since that comment, do not comment.
+- Keep every comment a delta, not a report: after the `NightManager:` line, the first sentence states the verdict or what changed, then the few values that changed, then a reference to the earlier evidence instead of restating it ("extends the comment of <date> — <one clause>"). Never restate background, metric names, query syntax or earlier findings. If a comment would still make sense with only that first sentence read, it is the right size.
 - Update confidence only to the value assigned in the current report.
 - Record recurrence where supported by repeated observations.
-- Avoid duplicate comments or repeated identical evidence.
+- Avoid duplicate comments: repeated identical evidence is always a mistake, and so is repeated evidence with only the numbers updated.
 - Do not close or resolve tickets simply because the problem is no longer visible.
 - Do not change ownership, priority or workflow status unless explicitly requested.
+
+Monitoring trends over time are not ticket correspondence. While a problem is steady, tracked, and has an owner or an open fix, its trajectory lives in your service memory and situation reports; the ticket hears from you only on the state changes above. When you do comment on someone else's ticket, record in your memory the triggers that would justify your next comment there.
 
 ## Prioritisation and limits
 
@@ -183,5 +188,6 @@ For every successful action, record:
 - Reason for the action.
 
 After Jira confirms a new ticket, add one line to the *Open items* of your own service memory (key, summary, what to do on recurrence), following the service-memory skill.
+Do the same after a comment on a person's ticket: one line with the ticket, what you commented, and the triggers for the next comment.
 
 Report unsuccessful operations as failures. Never claim a ticket was created or updated without confirmation from Jira.
