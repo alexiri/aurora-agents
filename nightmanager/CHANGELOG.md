@@ -1,3 +1,7 @@
+## 1.5.2
+
+- A tripwire wake-up follows the same comment rule as a run: it comments on the ticket only on a change of state (the problem back after the agent's last comment said it was gone or fixed, a size an order of magnitude different, or a new cause or impact), as a short delta. A wake-up that shows the same picture as the agent's last comment goes in its registry, memory and reply, not on the ticket.
+
 ## 1.5.1
 
 - Fewer, shorter comments on existing tickets. The agent comments again only on a change of state since its last comment: the problem's size by an order of magnitude (or it appears or disappears), its cause, its impact on users, the proposed fix, or the fix's deployment status. The same picture with new numbers goes in its service memory and the situation report, not on the ticket. A ticket a person owns and is working gets a comment only with evidence that could change their next decision. Every comment is a delta: what changed, the few values that changed, and a pointer to the earlier comment instead of restating it. After commenting on a person's ticket, the agent notes in its memory what would justify the next comment there.

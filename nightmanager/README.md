@@ -38,7 +38,7 @@ The **Nightly check** schedule, once you enable it: a situation report over the 
 
 ## Tripwires
 
-A tripwire is a Grafana alert rule the agent sets for the signature of a problem it has already evidenced — a ticket it filed or a failure mode it recorded — so that Grafana wakes it when the problem comes back. The agent uses them sparingly: at most 5 per service and 10 in total, every one with an expiry of at most 30 days, and one tripwire wakes it at most 3 times in 24 hours (after that it only counts and asks for a person on the ticket). A wake-up investigates briefly, comments on the ticket and changes nothing on any service.
+A tripwire is a Grafana alert rule the agent sets for the signature of a problem it has already evidenced — a ticket it filed or a failure mode it recorded — so that Grafana wakes it when the problem comes back. The agent uses them sparingly: at most 5 per service and 10 in total, every one with an expiry of at most 30 days, and one tripwire wakes it at most 3 times in 24 hours (after that it only counts and asks for a person on the ticket). A wake-up investigates briefly, comments on the ticket only when something changed since its last comment there, and changes nothing on any service.
 
 What a tripwire needs, in order:
 
