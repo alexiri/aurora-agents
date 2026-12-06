@@ -1,17 +1,20 @@
 kind: schedule
 name: Review tickets in review
 prompt: >-
-  Look for Jira tickets waiting in the review status, as the ticket-verdict
-  skill describes, for every standards memory (`standards-<service>`) except
-  one whose text begins with EXAMPLE. Review the first three that are due with
-  the review-work skill: comment the verdict on each, and move a ticket back
-  for more work only where ticket-verdict allows it. Leave alone every ticket
-  the review-state script tells you to leave. If Jira is not connected, or no
-  standards memory names a review status, say so and stop. If nothing is due,
-  say so in one line and stop.
-  Keep the final message short: for each ticket, the verdict, the blocking
-  findings in a line each, and what is waiting for a person's approval; then
-  how many tickets are still waiting.
+  Look for Jira tickets waiting in the early review status and in the review
+  status, as the ticket-verdict skill describes, for every standards memory
+  (`standards-<service>`) except one whose text begins with EXAMPLE. Review
+  the first three that are due with the review-work skill, each at its stage
+  (an early review of what is proposed, or the final review of finished work):
+  comment the verdict on each, comment on merge requests in an early review
+  only as the standards memory allows, and move a ticket back for more work
+  only where ticket-verdict allows it. Leave alone every ticket the
+  review-state script tells you to leave. If Jira is not connected, or no
+  standards memory names a status to review, say so and stop. If nothing is
+  due, say so in one line and stop.
+  Keep the final message short: for each ticket, its stage, the verdict, the
+  blocking findings in a line each, and what is waiting for a person's
+  approval; then how many tickets are still waiting.
 cadence:
   cron: "0 10,15 * * 1-5"
 enabled: false

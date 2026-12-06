@@ -1,23 +1,29 @@
 #!/usr/bin/env python3
-"""review-state: should this ticket be reviewed now, and may it be moved back for more work?
+"""review-state: should this ticket be reviewed now, at which stage, and may it be moved back for more work?
 
-  review-state issue.json --me <your Jira user name> --review-status "In Review" --heads <heads>
-               [--agents svc-a,svc-b] [--before-move]
+  review-state issue.json --me <your Jira user name> --heads <heads>
+               [--early-status "In Review"] [--review-status "Ready"]
+               [--agents svc-a,svc-b] [--before-move] [--early-move]
 
 issue.json is the saved result of `get_issue ... fields=status,description,creator,created,comment expand=changelog`.
+--early-status and --review-status are the two statuses the standards memory names (give the ones it has; at
+least one). A ticket in the early status gets an early review (the change is proposed), a ticket in the review
+status gets the final review (the work is supposed to be finished).
 --heads is the work as it is now: comma-separated `<project id>:<merge request number>:<head sha>:<state>`
 (state is opened, merged or closed), or `none` when the ticket has no merge request.
 --agents are the user names of other agents: their comments are marked `agent`, everybody else's `person`.
 
-Without --before-move it compares the ticket with your last verdict comment (a comment of yours whose first line
-is `Inspector verdict: ...` and which ends with a `Reviewed:` line) and prints one of:
-  review: first      you have no verdict on it yet
+Without --before-move it prints the stage, then compares the ticket with your last verdict comment (a comment of
+yours whose first line is `Inspector verdict: ...` or `Inspector early verdict: ...` and which ends with a
+`Reviewed:` line) and prints one of:
+  review: first      you have no verdict on it yet, or none at this stage and this is the final review
   review: changed    the work changed since your verdict (what changed, and every comment made since)
-  leave: ...         nothing changed since your verdict, or the ticket is not in the review status
-With --before-move it checks that moving the ticket back is allowed right now: it is in the review status, your
-newest verdict is Needs work, that verdict covers exactly --heads, and it was written after the ticket last
-entered the review status. So one verdict moves a ticket at most once, and a ticket somebody put back into
-review without a new verdict from you is never moved.
+  leave: ...         nothing changed since your verdict, or the ticket is in neither status
+With --before-move it checks that moving the ticket back is allowed right now: it is in one of the two statuses,
+your newest verdict is Needs work and was given at this stage, that verdict covers exactly --heads, and it was
+written after the ticket last entered its present status. So one verdict moves a ticket at most once, and a
+ticket somebody put back into review without a new verdict from you is never moved. A ticket in the early status
+is moved only with --early-move, which you pass only when the standards memory allows it.
 
 It cannot judge what a comment means: whether a person's comment answers a finding is for you to decide.
 Accounts are matched on the Jira user name, never the display name. Nothing is sent anywhere.
@@ -29,7 +35,7 @@ import re
 import sys
 from datetime import datetime, timezone
 
-VERDICT = re.compile(r"^[\s*_]*Inspector verdict:\s*(Complete|Needs work|Can['’]t tell)", re.I)
+VERDICT = re.compile(r"^[\s*_]*Inspector (early )?verdict:\s*(Complete|Looks ready|Needs work|Can['’]t tell)", re.I)
 HEAD = re.compile(r"\b(\d+):(\d+):([0-9a-f]{7,40}):(opened|merged|closed)\b")
 REVIEWED = re.compile(r"^[\s*_]*Reviewed:\s*(.*)$", re.I | re.M)
 EPOCH = datetime(1970, 1, 1, tzinfo=timezone.utc)
@@ -78,16 +84,22 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("issue")
     ap.add_argument("--me", required=True, help="your own Jira user name")
-    ap.add_argument("--review-status", required=True, help="the review status named in the standards memory")
+    ap.add_argument("--early-status", default="", help="the early review status named in the standards memory")
+    ap.add_argument("--review-status", default="", help="the (final) review status named in the standards memory")
     ap.add_argument("--heads", required=True, help="the merge requests now, or `none`")
     ap.add_argument("--agents", default="", help="comma-separated user names of other agents")
     ap.add_argument("--before-move", action="store_true")
+    ap.add_argument("--early-move", action="store_true",
+                    help="the standards memory allows moving a ticket back from the early status")
     a = ap.parse_args()
     me = a.me.strip().lower()
     agents = {x.strip().lower() for x in a.agents.split(",") if x.strip()}
-    review = a.review_status.strip().lower()
-    if not me or not review:
-        print("review-state: --me and --review-status must not be empty", file=sys.stderr)
+    early, final = a.early_status.strip(), a.review_status.strip()
+    if not me or not (early or final):
+        print("review-state: give --me, and --early-status or --review-status (or both)", file=sys.stderr)
+        return 2
+    if early and early.lower() == final.lower():
+        print("review-state: --early-status and --review-status must be two different statuses", file=sys.stderr)
         return 2
     now = heads(a.heads)
     if a.heads.strip().lower() != "none" and len(now) != len([p for p in a.heads.split(",") if p.strip()]):
@@ -106,6 +118,16 @@ def main():
     status = ((fields.get("status") or {}).get("name") or "").strip()
     histories = sorted((issue.get("changelog") or {}).get("histories") or [], key=lambda h: when(h.get("created")))
     comments = sorted((fields.get("comment") or {}).get("comments") or [], key=lambda c: when(c.get("created")))
+    refuse = "not allowed" if a.before_move else "leave"
+
+    if early and status.lower() == early.lower():
+        stage = "early"
+    elif final and status.lower() == final.lower():
+        stage = "final"
+    else:
+        named = " or ".join(f'"{s}"' for s in (early, final) if s)
+        print(f'{refuse}: {key} is in "{status}", not in {named}')
+        return 1
 
     verdicts = []
     for c in comments:
@@ -113,27 +135,32 @@ def main():
         first = (body.lstrip().splitlines() or [""])[0]
         m = VERDICT.match(first)
         if user(c.get("author")) == me and m:
-            word = m.group(1).lower().replace("’", "'")
+            word = m.group(2).lower().replace("’", "'")
             lines = REVIEWED.findall(body)
-            verdicts.append((when(c.get("created")), word, heads(lines[-1]) if lines else {}, c.get("created", "")))
+            verdicts.append((when(c.get("created")), word, heads(lines[-1]) if lines else {}, c.get("created", ""),
+                             "early" if m.group(1) else "final"))
     last = verdicts[-1] if verdicts else None
 
-    # When the ticket last entered the review status, and who put it there.
+    # When the ticket last entered the status it is in now, and who put it there.
     entered, entered_by = when(fields.get("created")), user(fields.get("creator"))
     for h in histories:
         for it in h.get("items") or []:
-            if it.get("field") == "status" and (it.get("toString") or "").strip().lower() == review:
+            if it.get("field") == "status" and (it.get("toString") or "").strip().lower() == status.lower():
                 entered, entered_by = when(h.get("created")), user(h.get("author"))
 
-    if status.lower() != review:
-        print(f'{"not allowed" if a.before_move else "leave"}: {key} is in "{status}", not in "{a.review_status}"')
-        return 1
-
     if a.before_move:
+        if stage == "early" and not a.early_move:
+            print(f'not allowed: {key} is in early review ("{status}"), and a ticket is moved from there only when '
+                  "the standards memory says so")
+            return 1
         if last is None:
             print(f"not allowed: you have no verdict comment on {key}; a ticket is never moved without one")
             return 1
-        t, word, then, shown = last
+        t, word, then, shown, vstage = last
+        if vstage != stage:
+            print(f"not allowed: your newest verdict on {key} ({shown}) is from the {vstage} review, and the ticket "
+                  f"is now in the {stage} review; review it at this stage first")
+            return 1
         if word != "needs work":
             print(f"not allowed: your newest verdict on {key} is {word}, not Needs work")
             return 1
@@ -141,18 +168,30 @@ def main():
             print(f"not allowed: your verdict of {shown} does not cover the work as it is now; review it first")
             return 1
         if t <= entered:
-            print(f"not allowed: {entered_by or 'somebody'} put {key} into review after your verdict of {shown}, "
+            print(f"not allowed: {entered_by or 'somebody'} put {key} into \"{status}\" after your verdict of {shown}, "
                   "and you have written no verdict since. Leave it where it is")
             return 1
         print(f"allowed: your Needs work verdict of {shown} covers the work as it is, and nobody has moved {key} since")
         return 0
 
+    print(f'stage: {stage} review ("{status}")')
+    if stage == "final":
+        may_move = "move back: allowed if your verdict is Needs work, after your comment is on the ticket"
+        may_move_again = ("move back: only if your new verdict is Needs work for a blocking finding that no person's "
+                          "comment answers")
+    elif a.early_move:
+        may_move = "move back: allowed at this stage by your standards, if your verdict is Needs work"
+        may_move_again = ("move back: only if your new verdict is Needs work for a blocking finding that no person's "
+                          "comment answers")
+    else:
+        may_move = may_move_again = "move back: no. A ticket in early review stays where it is"
+
     if last is None:
         print(f"review: first (you have no verdict on {key})")
-        print("move back: allowed if your verdict is Needs work, after your comment is on the ticket")
+        print(may_move)
         return 0
 
-    t, word, then, shown = last
+    t, word, then, shown, vstage = last
     changed = differences(then, now)
     for h in histories:
         who = user(h.get("author"))
@@ -165,10 +204,24 @@ def main():
     since = [c for c in comments if when(c.get("created")) > t and user(c.get("author")) != me]
     back = entered > t and entered_by != me
 
+    def list_comments(prefix):
+        for c in since:
+            who = user(c.get("author"))
+            kind = "agent: evidence only" if who in agents else "person: it may answer a finding"
+            print(f"{prefix}comment {c.get('id', '?')} by {who or '?'} at {c.get('created', '?')} ({kind})")
+
+    if stage == "final" and vstage == "early":
+        print(f"review: first final review (your last verdict was an early one: {word}, {shown})")
+        for line in changed:
+            print(f"changed: {line}")
+        list_comments("")
+        print(may_move)
+        return 0
+
     if not changed:
-        print(f"leave: nothing changed since your verdict ({word}, {shown})")
+        print(f"leave: nothing changed since your {vstage} verdict ({word}, {shown})")
         if back:
-            print(f"note: {entered_by or 'somebody'} put it back into review without changing the work. "
+            print(f"note: {entered_by or 'somebody'} put it back into \"{status}\" without changing the work. "
                   "Leave it as it is: no comment, no move")
         for c in since:
             who = user(c.get("author"))
@@ -177,14 +230,13 @@ def main():
                   "if it answers a finding, record the finding as set aside in your notes")
         return 1
 
-    print(f"review: changed since your verdict ({word}, {shown})")
+    print(f"review: changed since your {vstage} verdict ({word}, {shown})")
     for line in changed:
         print(f"changed: {line}")
-    for c in since:
-        who = user(c.get("author"))
-        kind = "agent: evidence only" if who in agents else "person: it may answer a finding"
-        print(f"comment {c.get('id', '?')} by {who or '?'} at {c.get('created', '?')} ({kind})")
-    print("move back: only if your new verdict is Needs work for a blocking finding that no person's comment answers")
+    list_comments("")
+    if stage == "early":
+        print("early review: comment on the ticket again only if your verdict changes or a new blocking finding appears")
+    print(may_move_again)
     return 0
 
 

@@ -22,7 +22,8 @@ Keep it in this order:
 # The Inspector notes: <service>
 Supplements `standards-<service>`. Last tidied: <date>.
 
-## Reviews in hand            (ticket key or merge request, verdict, date, the commits you read; anything
+## Reviews in hand            (ticket key or merge request, the stage for a ticket (early or final), verdict, date,
+                               the commits you read, also when you looked again and wrote nothing; anything
                                requested and still pending: `verdict requested`, `move requested`, `approval requested`;
                                for a merge request you approved: `approved at <sha>`, later `approval withdrawn <date>`)
 ## Left alone                 (ticket key, date, why: put back into review unchanged, or a move that was refused)
@@ -41,7 +42,7 @@ The line for a merge request holds the head commit you read. When you are called
 A memory that only grows costs money and attention in every later run. The budgets are hard:
 
 - **At most 8,000 characters** (about 100 lines). One save is limited to 12,000.
-- **Reviews in hand:** one line each. A ticket leaves the section when it is closed or has been out of the review status for 30 days with nothing pending; a merge request when it is merged or closed. Then it is deleted, not moved.
+- **Reviews in hand:** one line each. A ticket leaves the section when it is closed or has been out of both review statuses for 30 days with nothing pending; a merge request when it is merged or closed. Then it is deleted, not moved.
 - **Left alone:** at most 20, none older than 60 days. It is what stops you mentioning the same ticket in every report.
 - **Set aside by people:** kept as long as the ticket or merge request is open, at most 20. These are promises not to raise something again.
 - **Where things really are:** merge repeats into one line with its last-confirmed date; delete what the standards memory now says; delete what hasn't mattered for 90 days.

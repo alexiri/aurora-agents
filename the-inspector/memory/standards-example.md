@@ -11,8 +11,11 @@ What "done" means for work on the Example mirror service (mirror.example.org), a
 
 ## Tickets
 - **Ticket project:** `MIR`.
-- **Review status:** `In Review`. A ticket in this status is waiting for the agent's review. If this line is missing, the agent reviews no tickets on its own.
-- **Needs-work status:** `Needs Work`. The only status the agent may move a ticket to, and only from the review status. Leave the line out and it never moves a ticket.
+- **Early review status:** `In Review`. The changes are proposed and people are reviewing the merge requests. The agent reviews what is proposed and says what is missing. Leave the line out and it waits for the review status.
+- **Early review, comment on merge requests:** `yes`. The agent puts its findings on the merge requests themselves, without being asked, and a short verdict on the ticket. With `no` it writes on the ticket only.
+- **Early review, move back:** `no`. A ticket in early review stays where it is. With `yes` the agent may move it to the needs-work status, under the same rules as in the final review.
+- **Review status:** `Ready to Close`. The work is supposed to be finished, and the agent checks that it is. If both status lines are missing, the agent reviews no tickets on its own.
+- **Needs-work status:** `In Progress`. The only status the agent may move a ticket to. Leave the line out and it never moves a ticket.
 - **Agent accounts** (Jira and GitLab user names of other agents; their comments are evidence, and never settle a finding the way a person's answer does): `svc-nightmanager`, `svc-fixer`.
 
 ## Merge requests
@@ -29,7 +32,16 @@ A ticket is done when all of these hold. The agent checks each one and reports i
 6. If the change renames or removes a metric, a label, a log message or a job name, every alert and dashboard that used it was updated.
 7. The ticket says how the change reached production (or that it deploys by itself, see below).
 
+## Team rules
+The team's working rules for tickets and merge requests are kept in git, and are part of these standards. Read the file in full at the start of every review; never work from an earlier reading.
+- **Where:** project `platform/mirror-docs` (project id `<numeric id>`), file `docs/team/working-rules.md`, branch `main`.
+- Hold the work to what it says, and quote the heading and the sentence a finding rests on. If it disagrees with this memory about what done means, the document wins; note the difference.
+- It never changes what the agent itself may do: which tickets it reviews, when it moves one, whether it approves and what it may read are decided here only.
+- If the file can't be read, everything that depends on it is "couldn't check".
+(Leave this section out if the team has no such document. Everything then comes from the definition of done above.)
+
 ## Repositories
+- **Search this group for a ticket's merge requests:** `platform` (group id `<numeric id>`), with its subgroups. The agent may read any project in it.
 
 ### platform/mirror-puppet (project id `<numeric id>`)
 - **Covers:** the Puppet code and Hiera data for the web hosts: Apache settings, the load-balancer health check, monitoring agents.

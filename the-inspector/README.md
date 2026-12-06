@@ -23,8 +23,8 @@ Teams that keep code, configuration and documentation in GitLab and track work i
 
 ## What it needs
 
-- **GitLab** (required). It reads the repositories your standards list (code, documentation and monitoring configuration), and writes review comments and suggestions on merge requests. Comments are posted without asking you first, so a review can finish while nobody is watching. **Approving** a merge request asks you first and is off until your standards say otherwise; withdrawing its own approval doesn't ask (see Approvals). Both need GitLab app 1.19.0 or later. Use a **dedicated account** with the **Reporter** role (Developer if it should be able to approve) on those projects, and not the account The Fixer uses: the agent never approves a change its own account wrote, and GitLab doesn't count an author's approval.
-- **Jira Data Center** (optional). To find tickets in review, read them, comment the verdict, and move a ticket back for more work. Comments are posted without asking; **moving a ticket asks you first**, because the platform can't limit a move to one status. Without Jira it reviews a merge request against its own description only.
+- **GitLab** (required). It reads the repositories your standards list (code, documentation and monitoring configuration), and writes review comments and suggestions on merge requests. Comments are posted without asking you first, so a review can finish while nobody is watching. To find a ticket's merge requests across a whole group of projects it needs GitLab app 1.20.0 or later; with an older one it searches only the repositories your standards list one by one. **Approving** a merge request asks you first and is off until your standards say otherwise; withdrawing its own approval doesn't ask (see Approvals). Both need GitLab app 1.19.0 or later. Use a **dedicated account** with the **Reporter** role (Developer if it should be able to approve) on those projects, and not the account The Fixer uses: the agent never approves a change its own account wrote, and GitLab doesn't count an author's approval.
+- **Jira Data Center** (optional). To find tickets waiting for review, read them, comment the verdict, and move a ticket back for more work. Comments are posted without asking; **moving a ticket asks you first**, because the platform can't limit a move to one status. Without Jira it reviews a merge request against its own description only.
 - **Grafana** (optional, read). To look up the alert rules and dashboards that mention what a change touched. Without it, it checks only the monitoring configuration kept in your repositories, and says so.
 - **A standards memory**, written by you. It says what "done" means for your service and where things live. This is the one thing the agent can't do for itself. See below.
 
@@ -33,14 +33,33 @@ To be called from GitLab, the agent also needs its own **GitLab integration** (i
 ## Setting it up
 
 1. **Create the agent.** Connect GitLab, and Jira and Grafana if you have them.
-2. **Write the standards memory.** The template includes `standards-example`, which shows what goes in it: the ticket project and the names of your "in review" and "needs work" statuses, the accounts of your other agents, whether it may approve, your definition of done, the repositories (code, documentation, monitoring) and what each covers, when a change needs documentation, and how your alerts are organised. Make a new memory called `standards-<your service>` (the same service name NightManager and The Fixer use, if you run them), fill it in, and **lock it**. Delete `standards-example`.
+2. **Write the standards memory.** The template includes `standards-example`, which shows what goes in it: the ticket project and the names of your review statuses (early, final, or both) and your needs-work status, how the early review behaves, the accounts of your other agents, whether it may approve, your definition of done, the repositories and groups (code, documentation, monitoring) and what each covers, when a change needs documentation, and how your alerts are organised. If your team already keeps its working rules in a document in git, the standards can point at it and not repeat it: the agent reads it at every review and holds the work to it. Make a new memory called `standards-<your service>` (the same service name NightManager and The Fixer use, if you run them), fill it in, and **lock it**. Delete `standards-example`.
 3. **Add the GitLab integration** in the agent's settings, so it can be mentioned and asked for reviews.
 4. **Try it by hand.** Mention it on a small merge request, or give it a ticket key in a conversation. Read what it says. Improve the standards until its findings are the ones a careful colleague would make.
 5. **Turn on the schedule.** The template creates a disabled **Review tickets in review** schedule (10:00 and 15:00 on weekdays, in the workspace's time zone). It reviews at most three tickets a run. Enable it when you trust it.
 
+## Two reviews: early and final
+
+Many teams have two moments when a ticket waits for somebody else: while its merge requests are being reviewed, and once everything is merged and the ticket is about to be closed. The Inspector can look at both. Your standards memory names the status for each, and you can use either one alone.
+
+| | Early review | Final review |
+|---|---|---|
+| The question | Is what is proposed right, and is anything missing from it? | Is the whole job finished? |
+| Open merge requests | are what it reviews (drafts are skipped) | are a blocking finding |
+| Not expected yet | merged, deployed | nothing |
+| Where it writes | on the merge requests and a short verdict on the ticket, or on the ticket only: your choice | on the ticket |
+| Moving the ticket | no, unless you allow it | back to your needs-work status, under the rules below |
+
+The early review is where a missing documentation change, a wrong target branch or a merge request without its ticket key is cheap to fix. Two lines in the standards memory decide how it behaves, and both have a default:
+
+- `Early review, comment on merge requests:` **`yes`** by default. The agent reviews each open merge request of the ticket as if it had been asked to, with line comments and one summary note, nobody having called it. With `no` it writes only on the ticket.
+- `Early review, move back:` **`no`** by default. People are still reviewing the change, so the ticket stays in their queue. With `yes` it may move the ticket to your needs-work status, under the same rules as in the final review.
+
+While a ticket sits in early review and its merge requests keep changing, the agent comments on the ticket again only when its verdict changes or a new blocking finding appears. It never approves from a scheduled run.
+
 ## When a ticket goes back, and when it doesn't
 
-The Inspector may move a ticket from your review status back to your needs-work status. It is built not to nag:
+In the final review (and in the early one, if you allowed it) The Inspector may move a ticket back to your needs-work status. It is built not to nag:
 
 - **First review, verdict Needs work:** it comments with the findings and moves the ticket back.
 - **Someone changed the work and moved it to review again:** it reviews what changed. If a blocking finding is still open and nobody has said why it is being left, it comments on what is still open and moves the ticket back again.
@@ -65,7 +84,7 @@ List the other agents' Jira and GitLab accounts in the standards memory. Their c
 
 ## What it does on its own
 
-Only the **Review tickets in review** schedule, once you enable it, and whatever reaches it through its GitLab or Jira integration when somebody mentions it or asks it for a review. It never messages anyone first.
+Only the **Review tickets in review** schedule, once you enable it (in an early review that includes commenting on merge requests nobody called it on, unless your standards say `no`), and whatever reaches it through its GitLab or Jira integration when somebody mentions it or asks it for a review. It never messages anyone first.
 
 ## Adapting it
 

@@ -43,7 +43,7 @@ Then decide:
 
 - **Met**: every place found in step 2 now describes the service as the change leaves it, and whatever the ticket or the standards asked for exists. Name the file and the commit or merge request.
 - **Not met**: a document still describes the old behaviour, quotes the old value or name, or a required document doesn't exist. This is blocking. Name the file and line that is now wrong and quote the stale words, and name the line of the change that made it wrong.
-- **Not met, but in hand**: the documentation change exists in a merge request that is still open. On a ticket in review, that is blocking (the work isn't in). On a code merge request you were called on, it is a remark: say which merge request has to land with it.
+- **Not met, but in hand**: the documentation change exists in a merge request that is still open. On a ticket in the final review, that is blocking (the work isn't in). In an early review it is met: the change is proposed, which is all that is due. On a code merge request you were called on, it is a remark: say which merge request has to land with it.
 - **Couldn't check**: the standards name no documentation location, the repository isn't readable with your account, or the search terms are too general to tell. Say which, and what would let you check.
 
 A document that mentions the new name but explains it wrongly is not met. Read the paragraph, not just the search result.
