@@ -186,7 +186,7 @@ The Inspector shares no labels with them, but it reads what they write: the firs
 
 ## Checking and releasing
 
-The `aurora` CLI is one binary from Aurora's releases; CI pins `cli-v0.1.0` (`aurora-linux-x86_64`). It needs no server and no login.
+The `aurora` CLI is one binary from Aurora's releases (`aurora-linux-x86_64` of a `cli-v<version>` release, with its `.sha256` beside it). CI pins the release and the binary's sha256 in `AURORA_CLI_TAG` and `AURORA_CLI_SHA256` at the top of the workflow, and runs the binary only when the two agree; raise them together. It needs no server and no login.
 
 ```sh
 aurora template check .            # the whole repository; one line per problem: <path>: <code>: <message>

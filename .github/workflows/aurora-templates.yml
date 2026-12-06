@@ -8,7 +8,8 @@
 #             bytes differ, the job fails and tells you to raise the version.
 #
 # Copied from Aurora's templates/examples/. The aurora CLI is pinned to the
-# release cli-v0.1.0 of alexiri/aurora (two places below); raise it to upgrade.
+# release named in AURORA_CLI_TAG below and is run only when its sha256 is the
+# one in AURORA_CLI_SHA256; raise the two together to upgrade.
 
 name: aurora-templates
 
@@ -28,11 +29,12 @@ jobs:
       # Install the aurora CLI at a pinned version.
       - name: Install the aurora CLI
         run: |
-          cd /usr/local/bin
+          download="$(mktemp -d)/aurora"
           curl -fsSL \
-            "https://github.com/alexiri/aurora/releases/download/cli-v0.1.0/aurora-linux-x86_64" \
-            -o aurora
-          chmod +x aurora
+            "https://github.com/alexiri/aurora/releases/download/$AURORA_CLI_TAG/aurora-linux-x86_64" \
+            -o "$download"
+          printf '%s  %s\n' "$AURORA_CLI_SHA256" "$download" | sha256sum -c -
+          install -m 755 "$download" /usr/local/bin/aurora
           aurora --version
       - name: Check the templates
         run: aurora template check .
@@ -54,11 +56,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1 (Node 24)
       - name: Install the aurora CLI
         run: |
-          cd /usr/local/bin
+          download="$(mktemp -d)/aurora"
           curl -fsSL \
-            "https://github.com/alexiri/aurora/releases/download/cli-v0.1.0/aurora-linux-x86_64" \
-            -o aurora
-          chmod +x aurora
+            "https://github.com/alexiri/aurora/releases/download/$AURORA_CLI_TAG/aurora-linux-x86_64" \
+            -o "$download"
+          printf '%s  %s\n' "$AURORA_CLI_SHA256" "$download" | sha256sum -c -
+          install -m 755 "$download" /usr/local/bin/aurora
           aurora --version
       - name: Pack and publish every template
         env:
