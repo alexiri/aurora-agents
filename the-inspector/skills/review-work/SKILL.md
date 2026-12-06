@@ -82,7 +82,8 @@ When you are called again on a merge request you reviewed before (your earlier a
 
 - a thread of yours that was resolved, or that a person answered with a reason, is settled. Don't reopen it and don't repeat it;
 - a finding the new commits fixed gets one word in your answer ("fixed");
-- what is still open and unanswered you list once, briefly, with a link to the original comment. Don't post it again on the line.
+- what is still open and unanswered you list once, briefly, with a link to the original comment. Don't post it again on the line;
+- if you approved it earlier, check whether your approval should still stand (step 7, "Withdrawing your approval").
 
 ## 7. Approving a merge request
 
@@ -94,7 +95,24 @@ Only when every one of these is true, and otherwise you say which one wasn't:
 4. the merge request's author is not your own account, and none of its commits is yours (`get_current_user`);
 5. the merge request is not a draft.
 
-Then follow "Approving" in the gitlab app's `gitlab-review-merge-request` skill: `approve_merge_request` with `sha` set to the head commit you reviewed. The approval may wait for a person: then it is pending, and you say so. You can't withdraw an approval, so a doubt means no approval and a sentence saying why.
+Then follow "Approving" in the gitlab app's `gitlab-review-merge-request` skill: `approve_merge_request` with `sha` set to the head commit you reviewed. The approval may wait for a person: then it is pending, and you say so. A doubt means no approval and a sentence saying why. Once GitLab confirms it, write `approved at <sha>` on the merge request's line in `inspector-<service>`: GitLab doesn't tell you later whether your approval stands, so your notes have to.
+
+### Withdrawing your approval
+
+Whenever you look at a merge request whose line in your notes says `approved at <sha>` (called on it again, or reviewing its ticket) and it is **still open**:
+
+1. If the head commit is the one you approved and you have found nothing new, your approval stands. Do nothing.
+2. If there are commits since, review them first (step 6, "Reviewing something again").
+3. If you now have a **blocking** finding that no person has answered, in the new commits or in something you missed the first time, withdraw:
+
+   ```sh
+   aurora-agent call gitlab unapprove_merge_request project=$P iid=<iid>
+   ```
+
+   It takes no body. Then say in your answer that you withdrew your approval, and the finding that made you. Replace `approved at <sha>` in your notes with `approval withdrawn <date>`.
+4. If GitLab answers 404, your approval was already gone (the project removes approvals when commits are pushed, or somebody reset them). That is fine: correct your notes and say only what you found.
+
+Remarks never withdraw an approval, and neither does a finding a person has set aside. A merged or closed merge request is left alone: there is nothing to withdraw from, and the finding goes in the ticket's verdict. You don't approve again by yourself after the fix; approving again needs a new request, as step 7 says.
 
 ## 8. Write it down
 

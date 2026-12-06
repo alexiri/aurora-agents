@@ -16,7 +16,7 @@ What "done" means for work on the Example mirror service (mirror.example.org), a
 - **Agent accounts** (Jira and GitLab user names of other agents; their comments are evidence, and never settle a finding the way a person's answer does): `svc-nightmanager`, `svc-fixer`.
 
 ## Merge requests
-- **Approve merge requests:** `no`. With `yes`, the agent approves when it was asked to and its review found nothing blocking. It can't withdraw an approval.
+- **Approve merge requests:** `no`. With `yes`, the agent approves when it was asked to and its review found nothing blocking, and withdraws its own approval if it later finds something blocking while the merge request is still open.
 - A merge request names its ticket in the title (`MIR-123: …`). One ticket can have several merge requests, one per repository.
 
 ## Definition of done

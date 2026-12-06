@@ -35,9 +35,10 @@ apps:
         - create_merge_request_note
         - create_merge_request_discussion
         - reply_merge_request_discussion
+        - unapprove_merge_request
       ask:
         - approve_merge_request
-    why: Reads your repositories and merge requests and writes review comments and suggestions. Approving asks you first. It cannot push, apply suggestions, merge or run pipelines.
+    why: Reads your repositories and merge requests, comments and suggests. Approving asks you first; it can withdraw its own approval. It cannot push, apply suggestions, merge or run pipelines.
   - app: jira-dc
     required: false
     level: ask

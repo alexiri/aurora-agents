@@ -23,7 +23,8 @@ Keep it in this order:
 Supplements `standards-<service>`. Last tidied: <date>.
 
 ## Reviews in hand            (ticket key or merge request, verdict, date, the commits you read; anything
-                               requested and still pending: `verdict requested`, `move requested`, `approval requested`)
+                               requested and still pending: `verdict requested`, `move requested`, `approval requested`;
+                               for a merge request you approved: `approved at <sha>`, later `approval withdrawn <date>`)
 ## Left alone                 (ticket key, date, why: put back into review unchanged, or a move that was refused)
 ## Set aside by people        (ticket or merge request, the finding in a few words, who, their reason)
 ## Where things really are    (per repository: where the documents and alert rules for it turned out to be,
@@ -53,7 +54,7 @@ A memory that only grows costs money and attention in every later run. The budge
 4. Build the final text in a file under `/tmp/aurora-agent/`, check its length with `wc -c`, tidy further if it's over. Never trim by cutting off the end.
 5. Save, then `memory_get` again and check it's complete and your change is in it. Report an update as done only after that.
 
-Never drop in a tidy-up: a request that is still pending approval; a finding somebody set aside on work that is still open; a difference from the standards memory that isn't fixed yet.
+Never drop in a tidy-up: a request that is still pending approval; an `approved at` note on a merge request that is still open; a finding somebody set aside on work that is still open; a difference from the standards memory that isn't fixed yet.
 
 ### Scheduled tidy-up
 

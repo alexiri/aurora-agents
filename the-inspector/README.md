@@ -23,7 +23,7 @@ Teams that keep code, configuration and documentation in GitLab and track work i
 
 ## What it needs
 
-- **GitLab** (required). It reads the repositories your standards list (code, documentation and monitoring configuration), and writes review comments and suggestions on merge requests. Comments are posted without asking you first, so a review can finish while nobody is watching. **Approving** a merge request asks you first, needs GitLab app 1.18.0 or later, and is off until your standards say otherwise (see Approvals). Use a **dedicated account** with the **Reporter** role (Developer if it should be able to approve) on those projects, and not the account The Fixer uses: the agent never approves a change its own account wrote, and GitLab doesn't count an author's approval.
+- **GitLab** (required). It reads the repositories your standards list (code, documentation and monitoring configuration), and writes review comments and suggestions on merge requests. Comments are posted without asking you first, so a review can finish while nobody is watching. **Approving** a merge request asks you first and is off until your standards say otherwise; withdrawing its own approval doesn't ask (see Approvals). Both need GitLab app 1.19.0 or later. Use a **dedicated account** with the **Reporter** role (Developer if it should be able to approve) on those projects, and not the account The Fixer uses: the agent never approves a change its own account wrote, and GitLab doesn't count an author's approval.
 - **Jira Data Center** (optional). To find tickets in review, read them, comment the verdict, and move a ticket back for more work. Comments are posted without asking; **moving a ticket asks you first**, because the platform can't limit a move to one status. Without Jira it reviews a merge request against its own description only.
 - **Grafana** (optional, read). To look up the alert rules and dashboards that mention what a change touched. Without it, it checks only the monitoring configuration kept in your repositories, and says so.
 - **A standards memory**, written by you. It says what "done" means for your service and where things live. This is the one thing the agent can't do for itself. See below.
@@ -51,7 +51,11 @@ It never moves a ticket to any other status, never closes one, and never moves a
 
 ## Approvals
 
-By default it reviews and doesn't approve. If your standards say `Approve merge requests: yes`, it approves a merge request when it was asked to (an approval request, or "approve if it's fine" in the mention), its review found nothing blocking, and its own account didn't write the change. It approves the exact commit it read, so a later push isn't covered. It can't withdraw an approval once given: if your projects rely on approvals, turn on GitLab's "Remove all approvals when commits are added to the source branch". And decide whether an agent's approval should count towards your approval rules at all; if it shouldn't, leave the line at `no`.
+By default it reviews and doesn't approve. If your standards say `Approve merge requests: yes`, it approves a merge request when it was asked to (an approval request, or "approve if it's fine" in the mention), its review found nothing blocking, and its own account didn't write the change. It approves the exact commit it read, so a later push isn't covered.
+
+It also **withdraws its own approval**, without asking you first, when it looks at an open merge request it approved and finds something blocking: in commits pushed since, or something it missed. It says so, with the finding. It only looks when it is called on the merge request again or reviews its ticket, so if your projects rely on approvals, also turn on GitLab's "Remove all approvals when commits are added to the source branch". It never withdraws anybody else's approval, and after a fix it approves again only when asked again.
+
+Decide whether an agent's approval should count towards your approval rules at all; if it shouldn't, leave the line at `no`.
 
 ## Working with NightManager and The Fixer
 
