@@ -50,7 +50,7 @@ Another agent (your own assistant, say) can ask The Fixer to do a job for you. I
 1. **Create the agent.** Connect GitLab, and Jira and Grafana if you have them.
 2. **Write the repository map.** The template includes `repos-example`, which shows what goes in it: the ticket project, the triagers and the trusted agents, and for each repository what it covers, its project id, the branches, the test commands, the merge request rules and the paths to stay out of. Make a new memory called `repos-<your service>` (the same service name as NightManager's `service-<your service>`), fill it in, and **lock it** so the agent can read it but never change it. Delete `repos-example`.
 3. **Try it on one ticket.** Mark a small ticket `fixer-ready`, or give it a ticket key in the conversation. Read what it did. Improve the map until it finds the right place without help.
-4. **Turn on the schedule.** The template creates a disabled **Pick up ready tickets** schedule (three times a day on weekdays: 09:00, 13:00 and 16:00, in the workspace's time zone). It takes at most two tickets a run. Enable it when you trust it.
+4. **Turn on the schedule.** The template creates a disabled **Pick up ready tickets** schedule (three times a day, every day: 09:00, 13:00 and 16:00, in the workspace's time zone). It takes at most two tickets a run. Enable it when you trust it.
 
 ## What it does on its own
 
