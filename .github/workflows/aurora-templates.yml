@@ -21,6 +21,13 @@ on:
 permissions:
   contents: read
 
+env:
+  # The release of alexiri/aurora that carries the CLI, and the sha256 of its
+  # aurora-linux-x86_64 binary (the first field of aurora-linux-x86_64.sha256,
+  # published beside the binary). The jobs run no other binary.
+  AURORA_CLI_TAG: cli-v0.2.0
+  AURORA_CLI_SHA256: 30a864e518bcccf4662b8aafa6e8c7f9c3fba683de0b1e6659469f3708efb57e
+
 jobs:
   check:
     runs-on: ubuntu-latest
