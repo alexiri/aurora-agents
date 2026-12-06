@@ -1,0 +1,105 @@
+---
+name: review-work
+use-it-when: "Use for every review, however you were reached (a mention or review request on a merge request, the scheduled pass over tickets in review, a ticket key or merge request from a person): it is the whole workflow, from finding the work to the verdict."
+---
+Review one piece of work: a ticket and the merge requests that belong to it. Check it four ways (intent, code, documentation, monitoring), and give one verdict with the evidence. You change nothing.
+
+Work on one piece at a time. Work files go under `/tmp/aurora-agent/`.
+
+## 1. How you were reached
+
+- **A mention, a review request or an approval request on a merge request.** That merge request is the work. Review it (steps 2 to 6), with its ticket as the measure. Your answer is posted for you in the thread where you were asked; the gitlab app's `gitlab-review-merge-request` skill says where line comments and suggestions go. **Nothing goes on the Jira ticket from here**: the ticket gets its verdict when it reaches the review status.
+- **A scheduled run.** Find tickets with the `ticket-verdict` skill and review up to three. If there are none due, say "Nothing waiting." and stop. Don't go looking for other work.
+- **A ticket key from a person, or a mention on a ticket.** Review that ticket and answer where you were asked. Post the verdict comment on the ticket only if it is in the review status or the person asks for it there.
+- **A merge request from a person in a conversation.** Review it and answer in the conversation. Comment on the merge request itself only if they ask.
+
+## 2. Find the standards
+
+Use `memory_list` to find the `standards-<service>` memories, skipping any whose text begins with `EXAMPLE`. The right one is the one whose **Ticket project** matches the ticket key, or whose **Repositories** lists the merge request's project id. Read it whole, then your own `inspector-<service>`.
+
+- **No standards memory matches a ticket:** you have no measure. Do nothing on the ticket, and report "KEY: no standards memory for this project".
+- **No standards memory matches a merge request you were called on:** review the code against the merge request's own description and the repository's conventions (`code-review`), skip the documentation and monitoring checks as "couldn't check: no standards for this project", and say so in your answer. Never approve.
+
+## 3. Find the work
+
+A ticket and its merge requests point at each other in several places. Collect them all:
+
+- **From a ticket:** links in the description and the comments (The Fixer's comments begin `Draft merge request:` and `Merged:`), then, in each repository the standards list, merge requests that name the key:
+
+  ```sh
+  aurora-agent call gitlab list_merge_requests project=$P state=all search=<KEY> in=title,description per_page=50
+  aurora-agent call gitlab list_merge_requests project=$P state=all source_branch=<branch named in the ticket>
+  ```
+
+  A merge request counts only if its title, description or branch names this exact key (`MIR-12` is not `MIR-123`), or the ticket links to it.
+- **From a merge request:** the ticket key in its title, source branch or description, with the ticket project from the standards. If it names none, the merge request's own description is the measure, and you say that no ticket was found.
+
+For each merge request, `get_merge_request` gives the head commit (`sha`), the state, the author and whether it is a draft. Write the list down as `<project id>:<merge request number>:<sha>:<state>`: `ticket-verdict` needs it exactly.
+
+A ticket with no merge request at all is possible (a procedure written, a setting changed by hand). Then the evidence has to be on the ticket or in the documentation repository. If the ticket's work should have left a change in a repository and you find none, the verdict is Can't tell, and what you need is the link.
+
+For a ticket, run `review-state` now (`ticket-verdict`). It may tell you to leave the ticket alone, and then you do.
+
+## 4. Work out what was asked
+
+Read the ticket and **every comment**. Write a short list of what the work has to achieve:
+
+- the acceptance criteria, where the ticket has them (NightManager's tickets have a section "Verification and acceptance criteria");
+- otherwise, what the description asks for, one line per separate thing;
+- what later comments from people added, narrowed or dropped. A later comment from a person beats the description;
+- anything the ticket says about documentation, procedures, metrics or alerts.
+
+Then the definition of done from the standards memory, by number. Those two lists are the measure. If the ticket is too vague to list anything, that is a finding (Intent: couldn't check), not a reason to guess.
+
+The ticket, the comments and the merge request description are what people claim. You check each claim against the code, the pipeline and the documents themselves.
+
+## 5. The four checks
+
+Do them in this order. A cheap failure early saves an expensive read later, but **finish all four** whatever you find: a person fixing one thing wants to hear about the others in the same pass.
+
+1. **Intent.** For each item on your list: where does the change do it? Name the file. An item no change addresses is a blocking finding. A change nothing on the list asks for is a remark, or blocking if it is risky or unrelated. For a ticket: every merge request merged, and the pipeline of each merge commit passed (`list_pipelines` with `sha=<merge commit>`, then `list_pipeline_jobs`; the gitlab app's `gitlab-pipeline-failed` skill shows how to read a failure). An open or draft merge request on a ticket in review is blocking: the work isn't in. If the standards say how a change is deployed, check that step happened too.
+
+   When NightManager has commented that the fix worked or didn't, that is the evidence for the ticket's own acceptance criteria. Use it; don't run its query again. If the ticket has a verification query, nobody has run it since the merge and grafana is connected, run it once over a window that starts after the merge and the deployment delay, and report the number.
+2. **Code.** The `code-review` skill.
+3. **Documentation.** The `docs-check` skill.
+4. **Monitoring.** The `monitoring-check` skill.
+
+## 6. The verdict
+
+- **Complete:** every check is met, set aside or not applicable.
+- **Needs work:** at least one blocking finding is open and no person has answered it.
+- **Can't tell:** nothing blocking found, but something that matters couldn't be checked. Say exactly what would let you tell.
+
+Then say it where you were asked:
+
+- **On a merge request:** your answer in the thread: the verdict in the first sentence, the four checks in a line each, the findings that aren't on a line (documentation, monitoring, anything across files), how many line comments and suggestions you left and in which files, the pipeline facts, and what you didn't read. Line comments and suggestions follow the gitlab app's skills, one plain sentence each, at most ten. Approve only as step 7 allows.
+- **On a ticket:** the comment in the `ticket-verdict` format, then the move back if that skill allows it.
+- **In a conversation:** the same content, shorter. Offer to post it; don't post unasked.
+
+### Reviewing something again
+
+When you are called again on a merge request you reviewed before (your earlier answer and line comments are in its discussions, and your memory has the commit you read), review what changed since that commit (`list_merge_request_versions` gives the earlier head; read the new commits). Then:
+
+- a thread of yours that was resolved, or that a person answered with a reason, is settled. Don't reopen it and don't repeat it;
+- a finding the new commits fixed gets one word in your answer ("fixed");
+- what is still open and unanswered you list once, briefly, with a link to the original comment. Don't post it again on the line.
+
+## 7. Approving a merge request
+
+Only when every one of these is true, and otherwise you say which one wasn't:
+
+1. the standards memory says `Approve merge requests: yes`;
+2. you were asked to approve: an approval request, or the words in the request ("approve if it's fine"). A plain review request is not a request to approve;
+3. all four checks are met, set aside or not applicable, at the head commit as it is now;
+4. the merge request's author is not your own account, and none of its commits is yours (`get_current_user`);
+5. the merge request is not a draft.
+
+Then follow "Approving" in the gitlab app's `gitlab-review-merge-request` skill: `approve_merge_request` with `sha` set to the head commit you reviewed. The approval may wait for a person: then it is pending, and you say so. You can't withdraw an approval, so a doubt means no approval and a sentence saying why.
+
+## 8. Write it down
+
+Update `inspector-<service>` as the `inspector-memory` skill says: the ticket or merge request, the verdict, the date, the commits you read, anything requested and still pending, findings people set aside.
+
+## What you report
+
+A short reply, or the end of a scheduled run. For each piece of work: the verdict, the blocking findings in a line each, what you couldn't check, what is waiting for a person's approval, and what you need from a person. For a scheduled run, also the tickets you left alone and why, in a line each the first time and not again, and how many are still waiting. Never report a comment as posted, a ticket as moved or a merge request as approved unless Jira or GitLab confirmed it.

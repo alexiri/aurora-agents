@@ -1,0 +1,61 @@
+format: 1
+id: the-inspector
+version: 1.0.0
+name: The Inspector
+summary: Reviews merge requests and Jira tickets in review against your team's standards, and says whether the work is finished, including the documentation and the monitoring.
+effort: high
+apps:
+  - app: gitlab
+    required: true
+    level: ask
+    tools:
+      allow:
+        - get_current_user
+        - list_projects
+        - search_projects
+        - get_project
+        - list_repository_tree
+        - get_repository_file
+        - get_repository_file_raw
+        - get_repository_blob_raw
+        - list_branches
+        - list_commits
+        - list_merge_requests
+        - get_merge_request
+        - get_merge_request_diffs
+        - list_merge_request_versions
+        - list_merge_request_notes
+        - list_merge_request_discussions
+        - get_merge_request_discussion
+        - list_pipelines
+        - get_pipeline
+        - list_pipeline_jobs
+        - get_job_log
+        - git_fetch
+        - create_merge_request_note
+        - create_merge_request_discussion
+        - reply_merge_request_discussion
+      ask:
+        - approve_merge_request
+    why: Reads your repositories and merge requests and writes review comments and suggestions. Approving asks you first. It cannot push, apply suggestions, merge or run pipelines.
+  - app: jira-dc
+    required: false
+    level: ask
+    tools:
+      allow:
+        - get_myself
+        - list_projects
+        - get_project
+        - search_issues
+        - get_issue
+        - list_issue_comments
+        - get_issue_comment
+        - list_issue_transitions
+        - add_issue_comment
+      ask:
+        - transition_issue
+    why: Finds tickets in review and comments its verdict. Moving a ticket back for more work asks you first; it cannot edit a ticket. Without Jira it reviews merge requests only.
+  - app: grafana
+    required: false
+    level: read
+    why: Looks up the alert rules and dashboards that mention what a change touched. Without it, it checks only the monitoring configuration in your repositories and says so.

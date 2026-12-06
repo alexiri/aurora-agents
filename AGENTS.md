@@ -182,6 +182,8 @@ Use an `inputs:` entry only for a short value that is fixed at creation. Anythin
 
 NightManager and The Fixer share Jira labels (`nightmanager`, `fixer-ready`, `fixer-mr`, `fixer-declined`), a ticket shape and a verification handshake, and expect the same service name in `service-<name>` and `repos-<name>`. Change both sides in one pull request, raise both versions, and say in each changelog which version of the other it needs. A person's decision stays the gate between them: no agent sets the label that starts another agent's work.
 
+The Inspector shares no labels with them, but it reads what they write: the first words of The Fixer's ticket comments (`Draft merge request:`, `Merged:`, `Closed without merging:`) and NightManager's verification result. Its own ticket comments start `Inspector verdict:` and end with a `Reviewed:` line that its `review-state` script parses. Change any of those wordings and the template that reads them in the same pull request. It uses the same service name in `standards-<name>`.
+
 ## Checking and releasing
 
 The `aurora` CLI is one binary from Aurora's releases; CI pins `cli-v0.1.0` (`aurora-linux-x86_64`). It needs no server and no login.

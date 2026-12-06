@@ -1,0 +1,142 @@
+#!/usr/bin/env python3
+"""verdict-check: check a verdict comment draft against the ticket-verdict format before you post it.
+
+  verdict-check draft.md
+
+The draft is Markdown, in this order:
+  Inspector verdict: Complete | Needs work | Can't tell      (first line; a short note in brackets may follow)
+  ## Checks        four lines: `- **Intent:** <state>. ...`, then Code, Documentation, Monitoring
+                   <state> is one of: met, not met, set aside, not applicable, couldn't check
+  ## Findings      numbered; each starts `**Blocking:**` or `**Remark:**` and names its evidence
+  ## Set aside     optional: findings a person answered, with who and why
+  ## Not checked   optional: what you couldn't read, run or find, and why
+  Reviewed: none | <project id>:<merge request number>:<head sha>:<opened|merged|closed> ...   (last line)
+
+Checks: the order above; the verdict agrees with the states (Complete: no check is `not met` or `couldn't
+check`, no blocking finding; Needs work: a check is `not met` and a blocking finding says why; Can't tell: a check
+is `couldn't check`); at most 7 findings; every finding has evidence (a link, a `file:line`, a job or a query in
+backticks); the Reviewed line is well formed; under 4,000 characters; nothing that looks like a secret.
+A pass means the comment has the right shape. It does not mean the findings are true. Nothing is sent anywhere.
+Exit status: 0 ok, 1 problems found (each on stderr), 2 bad usage.
+"""
+import re
+import sys
+
+VERDICT = re.compile(r"^Inspector verdict: (Complete|Needs work|Can't tell)( \([^()\n]{1,120}\))?$")
+CHECKS = ["Intent", "Code", "Documentation", "Monitoring"]
+STATES = ["not met", "met", "set aside", "not applicable", "couldn't check"]
+SECTIONS = ["Checks", "Findings", "Set aside", "Not checked"]
+HEAD = re.compile(r"^\d+:\d+:[0-9a-f]{7,40}:(opened|merged|closed)$")
+EVIDENCE = re.compile(r"https?://\S+|`[^`\n]+`")
+SECRET = re.compile(r"(?i)(\b(token|password|passwd|secret|api[_-]?key)\s*[=:]\s*\S{6,}|authorization:\s*"
+                    r"(bearer|basic)\s+\S+|\bglpat-\w{10,})")
+MAX_CHARS, MAX_FINDINGS = 4000, 7
+
+
+def main():
+    if len(sys.argv) != 2 or sys.argv[1].startswith("-"):
+        print(__doc__, file=sys.stderr)
+        return 2
+    try:
+        with open(sys.argv[1], encoding="utf-8") as f:
+            text = f.read()
+    except OSError as e:
+        print(f"verdict-check: {e}", file=sys.stderr)
+        return 2
+
+    problems = []
+    lines = [l.rstrip() for l in text.strip().splitlines()]
+    m = VERDICT.match(lines[0]) if lines else None
+    if not m:
+        problems.append("the first line must be `Inspector verdict: Complete`, `Needs work` or `Can't tell` "
+                        "(a short note in brackets may follow)")
+    verdict = m.group(1) if m else ""
+
+    last = lines[-1] if lines else ""
+    if not last.startswith("Reviewed: "):
+        problems.append("the last line must be `Reviewed: none` or `Reviewed: <project id>:<number>:<sha>:<state> ...`")
+    else:
+        refs = last[len("Reviewed: "):].replace(",", " ").split()
+        if refs != ["none"] and (not refs or not all(HEAD.match(r) for r in refs)):
+            problems.append("the Reviewed line must be `none` or entries like `4521:12:1a2b3c4d5e:merged` "
+                            "(numeric project id, merge request number, head sha in lowercase, state)")
+
+    sections, order, current = {}, [], None
+    for l in lines[1:-1]:
+        h = re.match(r"^## (.+)$", l)
+        if h:
+            current = h.group(1).strip()
+            order.append(current)
+            sections[current] = []
+        elif current:
+            sections[current].append(l)
+    for name in order:
+        if name not in SECTIONS:
+            problems.append(f"unknown section `## {name}` (use: {', '.join(SECTIONS)})")
+    known = [n for n in order if n in SECTIONS]
+    if known != [n for n in SECTIONS if n in known] or len(known) != len(set(known)):
+        problems.append(f"sections must appear once each, in this order: {', '.join(SECTIONS)}")
+
+    states = {}
+    if "Checks" not in sections:
+        problems.append("missing `## Checks`")
+    else:
+        rows = [l for l in sections["Checks"] if l.strip()]
+        for i, name in enumerate(CHECKS):
+            row = rows[i] if i < len(rows) else ""
+            c = re.match(rf"^- \*\*{name}:\*\* (.+)$", row)
+            state = next((s for s in STATES if c and c.group(1).lower().startswith(s)), None)
+            if not state:
+                problems.append(f"Checks line {i + 1} must be `- **{name}:** <state>. ...` with a state from: "
+                                + ", ".join(STATES))
+            states[name] = state
+        if len(rows) != len(CHECKS):
+            problems.append("Checks has exactly four lines: Intent, Code, Documentation, Monitoring")
+
+    findings = [l for l in sections.get("Findings", []) if re.match(r"^\d+\. ", l)]
+    blocking = [l for l in findings if re.match(r"^\d+\. \*\*Blocking:\*\*", l)]
+    for l in findings:
+        if not re.match(r"^\d+\. \*\*(Blocking|Remark):\*\* \S", l):
+            problems.append(f"a finding must start `**Blocking:**` or `**Remark:**`: {l[:60]}")
+    if len(findings) > MAX_FINDINGS:
+        problems.append(f"{len(findings)} findings: at most {MAX_FINDINGS}; keep the blocking ones and say how many you left out")
+    body = "\n".join(sections.get("Findings", []))
+    chunks = re.split(r"(?m)^(?=\d+\. )", body)
+    for chunk in chunks:
+        if re.match(r"^\d+\. ", chunk) and not EVIDENCE.search(chunk):
+            problems.append(f"a finding has no evidence (a link, or a file, job or query in backticks): {chunk[:60].strip()}")
+
+    values = list(states.values())
+    if verdict == "Complete":
+        if "not met" in values or "couldn't check" in values:
+            problems.append("Complete, but a check is `not met` or `couldn't check`")
+        if blocking:
+            problems.append("Complete, but Findings has a blocking finding (one a person answered goes under `## Set aside`)")
+    if verdict == "Needs work":
+        if "not met" not in values:
+            problems.append("Needs work, but no check is `not met`")
+        if not blocking:
+            problems.append("Needs work, but no finding is marked `**Blocking:**`")
+    if verdict == "Can't tell":
+        if "couldn't check" not in values:
+            problems.append("Can't tell, but no check is `couldn't check`")
+        if not [l for l in sections.get("Not checked", []) if l.strip()]:
+            problems.append("Can't tell needs `## Not checked`: what you couldn't see, and what would let you")
+    if "set aside" in values and not [l for l in sections.get("Set aside", []) if l.strip()]:
+        problems.append("a check is `set aside`, but `## Set aside` doesn't say who answered and why")
+
+    if len(text) > MAX_CHARS:
+        problems.append(f"{len(text)} characters: keep it under {MAX_CHARS}")
+    if SECRET.search(text):
+        problems.append("something looks like a secret (token=, password:, Authorization:, glpat-): remove it")
+
+    for p in problems:
+        print(f"verdict-check: {p}", file=sys.stderr)
+    if problems:
+        return 1
+    print(f"ok: {verdict}, {len(blocking)} blocking, {len(findings) - len(blocking)} remarks")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
