@@ -1,6 +1,6 @@
 format: 1
 id: the-inspector
-version: 1.1.0
+version: 1.1.1
 name: The Inspector
 summary: Reviews merge requests and Jira tickets in review against your team's standards, and says whether the work is finished, including the documentation and the monitoring.
 effort: high

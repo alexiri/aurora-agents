@@ -40,10 +40,10 @@ aurora-agent call jira-dc get_issue issueIdOrKey=<KEY> fields=summary,status,des
 ME=$(aurora-agent call jira-dc get_myself | jq -r .name)
 "$SKILLS_DIR/ticket-verdict/scripts/review-state" /tmp/aurora-agent/<KEY>.json --me "$ME" \
   --early-status "<early review status>" --review-status "<review status>" --agents <agent1>,<agent2> \
-  --heads <project id>:<merge request number>:<head sha>:<state>,...
+  --heads <project id>:<group/project>:<merge request number>:<head sha>:<state>,...
 ```
 
-Give `--early-status` and `--review-status` as the standards memory has them, and leave out the one it doesn't name (and `--agents` when it lists none). `--heads` lists every merge request of the ticket as it is right now: the numeric project id, the number shown as `!12`, the head commit (`sha` from `get_merge_request`) and the state (`opened`, `merged` or `closed`). Write `--heads none` when the ticket has no merge request.
+Give `--early-status` and `--review-status` as the standards memory has them, and leave out the one it doesn't name (and `--agents` when it lists none). `--heads` lists every merge request of the ticket as it is right now, all from `get_merge_request`: the numeric project id (`project_id`), the project path (`references.full` without its `!12`), the number shown as `!12` (`iid`), the head commit (`sha`) and the state (`opened`, `merged` or `closed`). For example `4521:ops/alerts:12:1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b:merged`. Write `--heads none` when the ticket has no merge request.
 
 It prints the stage first (`stage: early review` or `stage: final review`), then what to do:
 
@@ -95,7 +95,7 @@ Inspector verdict: Needs work
 ## Not checked
 - <What you couldn't read, run or find, and why; what would let you check it.>
 
-Reviewed: 4521:12:1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b:merged 4530:3:0f9e8d7c6b5a4f3e2d1c0b9a8f7e6d5c4b3a2f1e:opened
+Reviewed: [ops/alerts!12](https://gitlab.example.org/ops/alerts/-/merge_requests/12) at 1a2b3c4d, merged; [ops/runbooks!3](https://gitlab.example.org/ops/runbooks/-/merge_requests/3) at 0f9e8d7c, opened
 ```
 
 - **The first line** is `Inspector verdict: Complete`, `Needs work` or `Can't tell`, and nothing else except, when findings were set aside, a note in brackets: `Inspector verdict: Complete (1 finding set aside)`. **In early review** it is `Inspector early verdict: Looks ready`, `Needs work` or `Can't tell`, so that nobody reads it as the final word. The rest of the shape is the same.
@@ -103,7 +103,7 @@ Reviewed: 4521:12:1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b:merged 4530:3:0f9e8d7
 - **Checks** always has the four lines, in that order. The state is one of `met`, `not met`, `set aside` (its only failures were answered by a person), `not applicable`, `couldn't check`.
 - **Findings**: at most 7, blocking first, each with its evidence and what would close it. Name the standard by its number in the definition of done when one applies. Leave the section out when there are none. If you left some out, say how many in the last line of the section.
 - **Set aside** and **Not checked**: leave out when empty.
-- **The last line** is `Reviewed:` and the same entries you gave `--heads`, separated by spaces, or `Reviewed: none`. The next run finds your verdict by the first line and compares the work with this line, so both must be exact. Plain text, no formatting.
+- **The last line** is `Reviewed:` and the merge requests you gave `--heads`, each as `[<references.full>](<web_url>) at <the first 8 characters of sha>, <state>`, separated by `; `, or `Reviewed: none`. It tells people which commits your verdict covers, and the next run finds your verdict by the first line and compares the work with this line, so both must be exact: no other formatting, nothing after it.
 - **Which verdict:** Complete (in early review: Looks ready) when every check is met, set aside or not applicable. Needs work when at least one blocking finding is open and unanswered. Can't tell when nothing blocking was found but something that matters couldn't be checked: say what would let you tell.
 - **A second verdict on the same ticket** says only what is different: which earlier findings are now closed (one line), what is still open, anything new. Don't repeat settled detail. Its Checks and Reviewed lines are complete, as always.
 

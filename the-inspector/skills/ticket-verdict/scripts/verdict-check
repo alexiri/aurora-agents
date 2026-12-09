@@ -11,7 +11,7 @@ The draft is Markdown, in this order:
   ## Findings      numbered; each starts `**Blocking:**` or `**Remark:**` and names its evidence
   ## Set aside     optional: findings a person answered, with who and why
   ## Not checked   optional: what you couldn't read, run or find, and why
-  Reviewed: none | <project id>:<merge request number>:<head sha>:<opened|merged|closed> ...   (last line)
+  Reviewed: none | [group/project!12](<merge request address>) at <short head sha>, <opened|merged|closed>; ...   (last line)
 
 Checks: the order above; the verdict agrees with the states (Complete or Looks ready: no check is `not met` or `couldn't
 check`, no blocking finding; Needs work: a check is `not met` and a blocking finding says why; Can't tell: a check
@@ -28,7 +28,8 @@ VERDICT = re.compile(r"^Inspector (?:verdict: (Complete|Needs work|Can't tell)|e
 CHECKS = ["Intent", "Code", "Documentation", "Monitoring"]
 STATES = ["not met", "met", "set aside", "not applicable", "couldn't check"]
 SECTIONS = ["Checks", "Findings", "Set aside", "Not checked"]
-HEAD = re.compile(r"^\d+:\d+:[0-9a-f]{7,40}:(opened|merged|closed)$")
+HEAD = re.compile(r"^\[([A-Za-z0-9_.\-]+(?:/[A-Za-z0-9_.\-]+)+)!(\d+)\]\((https?://[^)\s]+)\) at [0-9a-f]{8,40}, "
+                  r"(opened|merged|closed)$")
 EVIDENCE = re.compile(r"https?://\S+|`[^`\n]+`")
 SECRET = re.compile(r"(?i)(\b(token|password|passwd|secret|api[_-]?key)\s*[=:]\s*\S{6,}|authorization:\s*"
                     r"(bearer|basic)\s+\S+|\bglpat-\w{10,})")
@@ -59,13 +60,19 @@ def main():
         shown = f"early, {shown}"
 
     last = lines[-1] if lines else ""
+    form = ("`Reviewed: none` or `Reviewed: [group/project!12](<merge request address>) at 1a2b3c4d, merged` "
+            "(the reference and address from get_merge_request, at least 8 characters of the head sha in lowercase, "
+            "the state; several separated by `; `)")
     if not last.startswith("Reviewed: "):
-        problems.append("the last line must be `Reviewed: none` or `Reviewed: <project id>:<number>:<sha>:<state> ...`")
+        problems.append(f"the last line must be {form}")
     else:
-        refs = last[len("Reviewed: "):].replace(",", " ").split()
-        if refs != ["none"] and (not refs or not all(HEAD.match(r) for r in refs)):
-            problems.append("the Reviewed line must be `none` or entries like `4521:12:1a2b3c4d5e:merged` "
-                            "(numeric project id, merge request number, head sha in lowercase, state)")
+        refs = [r.strip() for r in last[len("Reviewed: "):].split(";")]
+        matches = [HEAD.match(r) for r in refs]
+        if refs != ["none"] and not all(matches):
+            problems.append(f"the Reviewed line must be {form}")
+        for m in filter(None, matches):
+            if not m.group(3).rstrip("/").endswith(f"/{m.group(1)}/-/merge_requests/{m.group(2)}"):
+                problems.append(f"the address of {m.group(1)}!{m.group(2)} is not that merge request's: {m.group(3)}")
 
     sections, order, current = {}, [], None
     for l in lines[1:-1]:

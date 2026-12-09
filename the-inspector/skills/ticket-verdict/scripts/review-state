@@ -9,8 +9,10 @@ issue.json is the saved result of `get_issue ... fields=status,description,creat
 --early-status and --review-status are the two statuses the standards memory names (give the ones it has; at
 least one). A ticket in the early status gets an early review (the change is proposed), a ticket in the review
 status gets the final review (the work is supposed to be finished).
---heads is the work as it is now: comma-separated `<project id>:<merge request number>:<head sha>:<state>`
-(state is opened, merged or closed), or `none` when the ticket has no merge request.
+--heads is the work as it is now: comma-separated `<project id>:<project path>:<merge request number>:<head sha>:<state>`
+(the path as in `group/project`, state opened, merged or closed), or `none` when the ticket has no merge request.
+A verdict's `Reviewed:` line names each merge request as `group/project!12 at <short sha>, <state>` (as a link or
+not); the older form `<project id>:<number>:<sha>:<state>` is still read.
 --agents are the user names of other agents: their comments are marked `agent`, everybody else's `person`.
 
 Without --before-move it prints the stage, then compares the ticket with your last verdict comment (a comment of
@@ -36,7 +38,12 @@ import sys
 from datetime import datetime, timezone
 
 VERDICT = re.compile(r"^[\s*_]*Inspector (early )?verdict:\s*(Complete|Looks ready|Needs work|Can['’]t tell)", re.I)
-HEAD = re.compile(r"\b(\d+):(\d+):([0-9a-f]{7,40}):(opened|merged|closed)\b")
+NOW = re.compile(r"^\s*(\d+):([A-Za-z0-9_.\-]+(?:/[A-Za-z0-9_.\-]+)+):(\d+):([0-9a-f]{7,40}):(opened|merged|closed)\s*$")
+# The older Reviewed form, and the readable one: `group/project!12 at 1a2b3c4d, merged`, the reference plain, as a
+# Markdown link `[group/project!12](url)` or as Jira keeps it after md2jira, `[group/project\!12|url]`.
+OLD = re.compile(r"\b(\d+):(\d+):([0-9a-f]{7,40}):(opened|merged|closed)\b")
+READABLE = re.compile(r"([A-Za-z0-9_.\-]+(?:/[A-Za-z0-9_.\-]+)+)\\?!(\d+)(?:\]\([^)\s]*\)|\|[^\]\s]*\])?"
+                      r"\s+at\s+([0-9a-f]{7,40})\b,?\s+(opened|merged|closed)\b")
 REVIEWED = re.compile(r"^[\s*_]*Reviewed:\s*(.*)$", re.I | re.M)
 EPOCH = datetime(1970, 1, 1, tzinfo=timezone.utc)
 
@@ -56,7 +63,40 @@ def when(s):
 
 
 def heads(text):
-    return {(m.group(1), m.group(2)): (m.group(3), m.group(4)) for m in HEAD.finditer(text or "")}
+    """--heads: the merge requests now, each with both its project id and its path, or None if malformed."""
+    if (text or "").strip().lower() == "none":
+        return []
+    out = []
+    for part in (text or "").split(","):
+        if not part.strip():
+            continue
+        m = NOW.match(part)
+        if not m:
+            return None
+        out.append({"id": m.group(1), "path": m.group(2).lower(), "iid": m.group(3), "sha": m.group(4),
+                    "state": m.group(5)})
+    return out
+
+
+def reviewed(text):
+    """A Reviewed line: older entries know the project id, readable ones its path."""
+    out = [{"id": None, "path": m.group(1).lower(), "iid": m.group(2), "sha": m.group(3), "state": m.group(4)}
+           for m in READABLE.finditer(text or "")]
+    out += [{"id": m.group(1), "path": None, "iid": m.group(2), "sha": m.group(3), "state": m.group(4)}
+            for m in OLD.finditer(text or "")]
+    return out
+
+
+def same_mr(a, b):
+    if a["iid"] != b["iid"]:
+        return False
+    if a["id"] and b["id"]:
+        return a["id"] == b["id"]
+    return bool(a["path"]) and a["path"] == b["path"]
+
+
+def name(e):
+    return f"merge request {e['path']}!{e['iid']}" if e["path"] else f"merge request {e['id']}:{e['iid']}"
 
 
 def same_sha(a, b):
@@ -64,19 +104,19 @@ def same_sha(a, b):
 
 
 def differences(old, new):
-    out = []
-    for mr in sorted(set(old) | set(new)):
-        name = f"merge request {mr[0]}:{mr[1]}"
-        if mr not in old:
-            out.append(f"{name} is new to you")
-        elif mr not in new:
-            out.append(f"{name} is no longer part of the work")
-        else:
-            (osha, ostate), (nsha, nstate) = old[mr], new[mr]
-            if not same_sha(osha, nsha):
-                out.append(f"{name} has new commits ({osha[:10]} then, {nsha[:10]} now)")
-            if ostate != nstate:
-                out.append(f"{name} was {ostate}, is now {nstate}")
+    out, matched = [], set()
+    for o in old:
+        i = next((i for i, n in enumerate(new) if i not in matched and same_mr(o, n)), None)
+        if i is None:
+            out.append(f"{name(o)} is no longer part of the work")
+            continue
+        matched.add(i)
+        n = new[i]
+        if not same_sha(o["sha"], n["sha"]):
+            out.append(f"{name(n)} has new commits ({o['sha'][:10]} then, {n['sha'][:10]} now)")
+        if o["state"] != n["state"]:
+            out.append(f"{name(n)} was {o['state']}, is now {n['state']}")
+    out += [f"{name(n)} is new to you" for i, n in enumerate(new) if i not in matched]
     return out
 
 
@@ -102,9 +142,9 @@ def main():
         print("review-state: --early-status and --review-status must be two different statuses", file=sys.stderr)
         return 2
     now = heads(a.heads)
-    if a.heads.strip().lower() != "none" and len(now) != len([p for p in a.heads.split(",") if p.strip()]):
-        print("review-state: --heads must be `none` or <project id>:<number>:<sha>:<opened|merged|closed>,...",
-              file=sys.stderr)
+    if now is None or (not now and a.heads.strip().lower() != "none"):
+        print("review-state: --heads must be `none` or "
+              "<project id>:<group/project>:<number>:<sha>:<opened|merged|closed>,...", file=sys.stderr)
         return 2
     try:
         with open(a.issue, encoding="utf-8") as f:
@@ -137,7 +177,7 @@ def main():
         if user(c.get("author")) == me and m:
             word = m.group(2).lower().replace("’", "'")
             lines = REVIEWED.findall(body)
-            verdicts.append((when(c.get("created")), word, heads(lines[-1]) if lines else {}, c.get("created", ""),
+            verdicts.append((when(c.get("created")), word, reviewed(lines[-1]) if lines else [], c.get("created", ""),
                              "early" if m.group(1) else "final"))
     last = verdicts[-1] if verdicts else None
 

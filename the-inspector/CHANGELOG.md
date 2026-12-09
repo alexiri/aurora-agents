@@ -1,3 +1,7 @@
+## 1.1.1
+
+- **The `Reviewed:` line at the end of a ticket verdict is readable.** It used to be `Reviewed: 14680:125:30c3770a…:merged`; it now names each merge request by its reference, as a link, with the commit the verdict covers and its state: `Reviewed: [ops/alerts!12](…) at 1a2b3c4d, merged`. The agent still reads it back on its next run to see whether the work changed. Verdicts written in the old form are still read, so tickets already reviewed are not reviewed again after the upgrade. Apply the `ticket-verdict` skill (it includes both scripts) as a whole.
+
 ## 1.1.0
 
 - **Two reviews.** Besides the final review of finished work, the agent can now review a ticket early, while its merge requests are still open: is what is proposed right, and is anything missing (the ticket key in the title, the target branch, a documentation or alert change nobody proposed)? Open merge requests are expected at that stage, drafts are skipped, and nothing is held against the work for not being merged yet. Its ticket comment then starts `Inspector early verdict:`.
