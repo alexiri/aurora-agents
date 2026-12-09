@@ -1,3 +1,7 @@
+## 1.5.3
+
+- The ticketing skill shows the exact command for a ticket comment, next to the one for filing a ticket: convert with `md2jira --comment-json` and send the file with `--body @comment.json`. An agent that improvised `body=@comment.json` posted the JSON itself (`{"body": "NightManager: …"}`) as the comment. Newer Aurora releases also refuse that form with a message saying how to send it. Nothing to do by hand; a comment already posted that way can be edited or deleted on the ticket.
+
 ## 1.5.2
 
 - A tripwire wake-up follows the same comment rule as a run: it comments on the ticket only on a change of state (the problem back after the agent's last comment said it was gone or fixed, a size an order of magnitude different, or a new cause or impact), as a short delta. A wake-up that shows the same picture as the agent's last comment goes in its registry, memory and reply, not on the ticket.

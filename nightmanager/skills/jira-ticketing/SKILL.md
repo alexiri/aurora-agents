@@ -141,6 +141,15 @@ M="$SKILLS_DIR/jira-dc-create-issue/scripts/md2jira"
 aurora-agent call jira-dc create_issue --body @issue.json --out /tmp/aurora-agent/created.json
 ```
 
+A comment (the text starts with the line `NightManager:`):
+
+```sh
+"$M" --comment-json < comment.md > comment.json     # {"body": "<wiki markup>"}
+aurora-agent call jira-dc add_issue_comment issueIdOrKey=<KEY> --body @comment.json --out /tmp/aurora-agent/comment.json
+```
+
+- A `.json` file from `md2jira` is the whole request body: send it with `--body @file`. `body=@comment.json` would post the JSON itself as the comment text.
+
 - Fix every problem `ticket-check` reports before converting; do not file a draft it rejects.
 - `md2jira` adds no label by itself: always pass `--label nightmanager`, or deduplication on later runs misses the ticket.
 - Find the project key with `list_projects`, and use only an issue type `get_project` lists.
