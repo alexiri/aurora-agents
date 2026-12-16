@@ -1,3 +1,9 @@
+## 1.2.0
+
+- **Missing documentation is caught, not only stale documentation.** When a change adds something an operator has to know about (a setting, a job, a command, a new way to fail) and no document describes it anywhere, that is now a blocking finding, even if your standards don't name the document. It says where the description belongs: the place your standards name, or the document that already describes its neighbours. Before, finding nothing to update counted as met. When it isn't sure an operator ever needs the thing, it says so as a remark.
+- **Gaps that were already there are mentioned, once.** While reading the documents around a change, it notes at most two problems that predate the change (a procedure naming a command that no longer exists, a setting missing from the list of its neighbours) as remarks marked "already there before this change". They never make a verdict Needs work, and it keeps a list in its own notes so the same gap isn't raised in every review. It doesn't go looking through the rest of your documentation.
+- **To use it,** apply the `docs-check` and `inspector-memory` skills (the instructions change only in the line that describes `docs-check`). Nothing to change in your standards memory. Its notebook gets a new `Documentation gaps mentioned` section the next time it saves.
+
 ## 1.1.1
 
 - **The `Reviewed:` line at the end of a ticket verdict is readable.** It used to be `Reviewed: 14680:125:30c3770a…:merged`; it now names each merge request by its reference, as a link, with the commit the verdict covers and its state: `Reviewed: [ops/alerts!12](…) at 1a2b3c4d, merged`. The agent still reads it back on its next run to see whether the work changed. Verdicts written in the old form are still read, so tickets already reviewed are not reviewed again after the upgrade. Apply the `ticket-verdict` skill (it includes both scripts) as a whole.

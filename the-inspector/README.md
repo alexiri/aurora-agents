@@ -8,7 +8,7 @@ It reviews one piece of work at a time, a Jira ticket and the merge requests tha
 
 1. **Intent.** Does the change do what the ticket and its later comments ask for, all of it, and nothing else? Is it merged, and did the pipeline pass?
 2. **Code.** Is it correct, tested, and written the way the repository does things?
-3. **Documentation and procedures.** If the ticket asks for them, or the change alters what an operator does or sees, were the documents updated?
+3. **Documentation and procedures.** If the ticket asks for them, or the change alters what an operator does or sees, were the documents updated? Does any document still describe the old behaviour, and is anything new left undocumented? Gaps it notices in the same documents that were there before the change are mentioned once, as remarks.
 4. **Monitoring.** Does the change add, rename or remove something a metric, an alert or a dashboard depends on? Does a new thing that can fail have an alert?
 
 Each question gets one of four answers (met, not met, not applicable, couldn't check), each with its evidence: a link, a file and line, a pipeline job, a query. The result is one verdict: **Complete**, **Needs work** or **Can't tell**. Only a blocking finding makes a verdict *Needs work*; smaller remarks are listed and never hold a ticket back.

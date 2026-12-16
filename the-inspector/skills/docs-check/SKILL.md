@@ -21,6 +21,8 @@ It does when any of these is true:
 
 It doesn't when the standards list the kind of change as needing none (refactoring with the same behaviour, tests only, dependency updates), or when nothing in the list above applies. Then the check is **not applicable**, with the reason in one line.
 
+When it does, write down **what an operator now has to be able to read**, one line per item: "the new setting `sync.parallel` and its default", "the renamed job `mirror-sync-nightly`", "what to do when the upstream refuses the key". Step 3 checks each of these lines, not only the documents you happen to find.
+
 ## 2. What do the documents say now?
 
 Find every place that describes the thing that changed. Take the names from the diff, old and new (the setting's key, the command, the job name, the path, the old value), and search the documentation paths the standards name. Clone the documentation repository read-only and search it:
@@ -30,6 +32,8 @@ git grep -n -i -e '<old name>' -e '<new name>' -- <documentation path>
 ```
 
 Search the changed repository's own `README.md` and `docs/` too. Read what you find at the **default branch as it is now**, not at the time of the merge request.
+
+Finding nothing is a result, not a pass. A new thing usually isn't mentioned anywhere yet; then work out **where it belongs**: the place the standards name for that kind of thing, or, when they name none, the document that already describes its neighbours (the file that lists the other settings, the procedure for the job next to it). Step 3 looks for it there.
 
 ## 3. Was it updated?
 
@@ -41,19 +45,31 @@ Look for the documentation change in three places:
 
 Then decide:
 
-- **Met**: every place found in step 2 now describes the service as the change leaves it, and whatever the ticket or the standards asked for exists. Name the file and the commit or merge request.
+- **Met**: every item on your list from step 1 is described somewhere an operator would look, every place found in step 2 now describes the service as the change leaves it, and whatever the ticket or the standards asked for exists. Name the file and the commit or merge request.
 - **Not met**: a document still describes the old behaviour, quotes the old value or name, or a required document doesn't exist. This is blocking. Name the file and line that is now wrong and quote the stale words, and name the line of the change that made it wrong.
+- **Not met, missing**: an item on your list is described nowhere: no document mentions it, and none of the three places above adds it. This is blocking even when no standard names the document, because the operator is left with no instructions. Name the item, the line of the change that introduced it, and where it belongs (step 2). If you aren't sure an operator ever needs it (a setting only developers touch, with a default nobody changes), make it a remark and say why you weren't sure.
 - **Not met, but in hand**: the documentation change exists in a merge request that is still open. On a ticket in the final review, that is blocking (the work isn't in). In an early review it is met: the change is proposed, which is all that is due. On a code merge request you were called on, it is a remark: say which merge request has to land with it.
 - **Couldn't check**: the standards name no documentation location, the repository isn't readable with your account, or the search terms are too general to tell. Say which, and what would let you check.
 
 A document that mentions the new name but explains it wrongly is not met. Read the paragraph, not just the search result.
 
-## 4. What you don't do
+## 4. Gaps that were there before
+
+While you read the documents around the change, you will sometimes see that they were already wrong or thin before this work started. Those are worth a line, but they aren't this work's fault:
+
+- **What counts:** only in the documents and sections you read for this change, and only about the thing the change touches or its immediate neighbours. A procedure that names a command, setting or path that no longer exists in the code; a setting, job or failure the code has that the document that lists its neighbours leaves out; a procedure the standards require that doesn't exist for the component the change touches; a step that can't be followed as written.
+- **How it's reported:** as a **remark**, never blocking, marked `(already there before this change)`, with the file and line, what it says or lacks, and the evidence in the code. At most **two** per review; pick the ones that would hurt an operator most.
+- **Once only:** check the `Documentation gaps mentioned` section of your notebook (`inspector-memory`) first. A gap already there isn't mentioned again unless a person asks. After the review, add the ones you mentioned.
+- **Not an audit:** don't go looking through the rest of the documentation for gaps, and don't open other documents just to find some.
+
+## 5. What you don't do
 
 - You don't write the documentation, and you don't make a suggestion in a repository you weren't called on. You can say, in a sentence, what the missing paragraph has to cover.
-- You don't ask for documentation the standards don't require just because it would be nice. That is a remark at most.
+- You don't ask for documentation the standards don't require just because it would be nice. That is a remark at most. (Something an operator needs and can read nowhere isn't "nice": that is "Not met, missing" in step 3.)
 - You don't judge style, spelling or layout of documents unless the standards do.
 
 ## Saying it
 
 In your answer or the verdict, this is the place for the voice's one line, after the code is dealt with: "Oh, just one more thing. `docs/operations/restart.md` still says to restart `mirror-sync`, and this change renames it." Then the plain finding: the file and line, the stale words, what the change did, and what would close it.
+
+A missing document reads the same way: "Oh, just one more thing. This change adds the setting `sync.parallel`, and I couldn't find it anywhere. `docs/reference/settings.md` lists the other sync settings, so I'd expect a line there." A gap that was already there comes last, as a remark, and never takes the voice's line.

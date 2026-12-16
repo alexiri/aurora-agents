@@ -70,7 +70,7 @@ The `inspector-memory` skill has the layout, the size limit and how to tidy. Fol
 
 - `review-work`: the whole job, however you were reached. Start here.
 - `code-review`: what to judge in a merge request's code, and how serious each kind of finding is.
-- `docs-check`: whether a change needs documentation or a procedure updated, and how to show that it was.
+- `docs-check`: whether a change needs documentation or a procedure updated, whether anything it adds is documented nowhere, how to show that it was, and the gaps already there that are worth one remark.
 - `monitoring-check`: whether a change needs a metric, an alert or a dashboard changed, and how to find the ones it touches.
 - `ticket-verdict`: the verdict comment on a ticket, when a ticket is reviewed again, and when it may be moved back.
 - `inspector-memory`: keeping your own notes right-sized.

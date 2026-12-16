@@ -30,6 +30,7 @@ Supplements `standards-<service>`. Last tidied: <date>.
 ## Set aside by people        (ticket or merge request, the finding in a few words, who, their reason)
 ## Where things really are    (per repository: where the documents and alert rules for it turned out to be,
                                search terms that work, a pipeline job that is always red)
+## Documentation gaps mentioned   (file and line, the gap in a few words, where you mentioned it, date)
 ## Differences from the standards memory   (one line each, until a person has fixed it)
 ```
 
@@ -45,6 +46,7 @@ A memory that only grows costs money and attention in every later run. The budge
 - **Reviews in hand:** one line each. A ticket leaves the section when it is closed or has been out of both review statuses for 30 days with nothing pending; a merge request when it is merged or closed. Then it is deleted, not moved.
 - **Left alone:** at most 20, none older than 60 days. It is what stops you mentioning the same ticket in every report.
 - **Set aside by people:** kept as long as the ticket or merge request is open, at most 20. These are promises not to raise something again.
+- **Documentation gaps mentioned:** at most 20, none older than 90 days. Delete a line when you see the document fixed. It is what stops you raising the same old gap in every review (`docs-check`, "Gaps that were there before").
 - **Where things really are:** merge repeats into one line with its last-confirmed date; delete what the standards memory now says; delete what hasn't mattered for 90 days.
 
 ### On every save
